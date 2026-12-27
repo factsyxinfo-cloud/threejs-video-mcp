@@ -41,7 +41,22 @@ browser = await puppeteer.launch(env.BROWSER, {
   lab: true
 });
         const page = await browser.newPage();
+const webglTest = await page.evaluate(() => {
+  const canvas = document.createElement("canvas");
 
+  const gl = canvas.getContext("webgl");
+
+  const canvas2 = document.createElement("canvas");
+  const gl2 = canvas2.getContext("webgl2");
+
+  return {
+    webgl: !!gl,
+    webgl2: !!gl2,
+    renderer: gl
+      ? gl.getParameter(gl.RENDERER)
+      : "Unavailable"
+  };
+});
         await page.setContent(`
           <!DOCTYPE html>
           <html>
