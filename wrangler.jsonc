@@ -10,3 +10,4 @@
     "binding": "BROWSER"
   }
 }
+"kv_namespaces": [{ "binding": "VIDEOS", "id": "YOUR_ID" }]
