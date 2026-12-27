@@ -1,4 +1,3 @@
-
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "threejs-video-mcp",
@@ -6,8 +5,13 @@
   "compatibility_date": "2026-12-26",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
   "browser": {
     "binding": "BROWSER"
-  }
+  },
+  "kv_namespaces": [
+    { "binding": "VIDEOS", "id": "8e47f5f4b8594b959890d71efa6f0645" }
+  ]
 }
-"kv_namespaces": [{ "binding": "VIDEOS", "id": "YOUR_ID" }]
