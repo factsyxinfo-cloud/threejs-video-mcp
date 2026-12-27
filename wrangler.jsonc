@@ -1,8 +1,12 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "threejs-video-mcp",
   "main": "src/index.js",
   "compatibility_date": "2026-12-26",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": true
+  "workers_dev": true,
+  "browser": {
+    "binding": "BROWSER"
+  }
 }
