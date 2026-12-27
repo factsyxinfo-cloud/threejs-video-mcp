@@ -37,8 +37,9 @@ if (!browserBinding) {
   );
 }
 
-browser = await puppeteer.launch(browserBinding);
-
+browser = await puppeteer.launch(env.BROWSER, {
+  lab: true
+});
         const page = await browser.newPage();
 
         await page.setContent(`
