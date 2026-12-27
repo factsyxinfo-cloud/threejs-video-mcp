@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import puppeteer from "@cloudflare/puppeteer";
-
+import { env } from "cloudflare:workers";
 function createServer() {
   const server = new McpServer({
     name: "universal-video-production-mcp",
@@ -30,15 +30,14 @@ function createServer() {
       let browser;
 
       try {
-        const env = extra?.env;
+        const browserBinding = env.BROWSER;
+if (!browserBinding) {
+  throw new Error(
+    "BROWSER binding is missing. Check wrangler.jsonc."
+  );
+}
 
-        if (!env?.BROWSER) {
-          throw new Error(
-            "BROWSER binding is missing. Check wrangler.jsonc."
-          );
-        }
-
-        browser = await puppeteer.launch(env.BROWSER);
+browser = await puppeteer.launch(browserBinding);
 
         const page = await browser.newPage();
 
