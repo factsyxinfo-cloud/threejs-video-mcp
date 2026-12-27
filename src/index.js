@@ -83,6 +83,7 @@ const webglTest = await page.evaluate(() => {
 
         return response({
           status: "success",
+          webgl_test: webglTest,
           browser: "Cloudflare Browser Run",
           engine: "Chromium",
           result,
