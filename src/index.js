@@ -2,14 +2,14 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
+import puppeteer from "@cloudflare/puppeteer";
 
 function createServer() {
   const server = new McpServer({
     name: "universal-video-production-mcp",
-    version: "2.0.0"
+    version: "2.1.0"
   });
 
-  // Shared response helper
   function response(data) {
     return {
       content: [{
@@ -19,8 +19,76 @@ function createServer() {
     };
   }
 
-  // Register a production pipeline tool.
-  // Claude supplies the project data at every stage.
+  // Test actual Cloudflare Browser Run connection
+  server.registerTool(
+    "test_browser_run",
+    {
+      description:
+        "Launch Cloudflare Browser Run, open a test page, and verify remote Chromium works."
+    },
+    async (_, extra) => {
+      let browser;
+
+      try {
+        const env = extra?.env;
+
+        if (!env?.BROWSER) {
+          throw new Error(
+            "BROWSER binding is missing. Check wrangler.jsonc."
+          );
+        }
+
+        browser = await puppeteer.launch(env.BROWSER);
+
+        const page = await browser.newPage();
+
+        await page.setContent(`
+          <!DOCTYPE html>
+          <html>
+          <head><title>Three.js Cloud Renderer Test</title></head>
+          <body style="
+            background:#101827;
+            color:white;
+            font-family:Arial;
+            text-align:center;
+            padding:50px;
+          ">
+            <h1>Cloud Browser Connected!</h1>
+            <p>Remote Chromium is running.</p>
+            <p>Three.js rendering infrastructure test.</p>
+          </body>
+          </html>
+        `);
+
+        const result = await page.evaluate(() => ({
+          title: document.title,
+          userAgent: navigator.userAgent,
+          browserReady: document.readyState === "complete"
+        }));
+
+        return response({
+          status: "success",
+          browser: "Cloudflare Browser Run",
+          engine: "Chromium",
+          result,
+          message:
+            "Remote browser launched and executed JavaScript successfully."
+        });
+
+      } catch (error) {
+        return response({
+          status: "error",
+          message: error.message
+        });
+
+      } finally {
+        if (browser) {
+          await browser.close();
+        }
+      }
+    }
+  );
+
   function registerStageTool(
     name,
     description,
@@ -33,9 +101,8 @@ function createServer() {
       {
         description,
         inputSchema: {
-          project_id: z.string().describe("Unique video project ID"),
+          project_id: z.string(),
           project_data: z.record(z.string(), z.any())
-            .describe("Project information and results for this stage")
         }
       },
       async ({ project_id, project_data }) => {
@@ -50,8 +117,8 @@ function createServer() {
           next_stage: nextStage,
           project_data,
           message: backendRequired
-            ? "Production backend must be connected before this operation can execute."
-            : "Input received. Claude can use this structured result to continue the production workflow."
+            ? "A production backend is not yet implemented for this operation."
+            : "Project data received successfully."
         });
       }
     );
@@ -141,14 +208,14 @@ function createServer() {
 
   registerStageTool(
     "prepare_visual_assets",
-    "Prepare the asset manifest and production instructions for characters, backgrounds, props, images and 3D models. This tool does not itself generate image files.",
+    "Prepare the asset manifest and production instructions for characters, backgrounds, props, images and 3D models.",
     "visual_asset_manifest",
     "render_video_scenes"
   );
 
   registerStageTool(
     "render_video_scenes",
-    "Render actual video scenes using the selected 2D, motion graphics, cinematic or 3D rendering backend. Requires a connected rendering service.",
+    "Render actual video scenes using a connected rendering backend. Browser connection is being tested; video rendering is not yet implemented.",
     "rendered_scenes",
     "synchronize_voiceover",
     true
@@ -156,7 +223,7 @@ function createServer() {
 
   registerStageTool(
     "synchronize_voiceover",
-    "Prepare voiceover timing, shot synchronization and audio alignment data. Actual audio processing requires an audio backend.",
+    "Prepare voiceover timing and audio alignment. Actual audio processing requires an audio backend.",
     "voiceover_sync",
     "add_captions_and_audio",
     true
@@ -164,7 +231,7 @@ function createServer() {
 
   registerStageTool(
     "add_captions_and_audio",
-    "Prepare captions, word highlighting, music, sound effects, ambience and audio mixing instructions. Actual media processing requires a backend.",
+    "Prepare captions, music, sound effects and audio mixing instructions. Actual processing requires an audio backend.",
     "audio_caption_package",
     "run_video_quality_check",
     true
@@ -172,7 +239,7 @@ function createServer() {
 
   registerStageTool(
     "run_video_quality_check",
-    "Check rendered video files for missing scenes, timing errors, audio problems, black frames, caption issues and export integrity. Requires access to rendered media.",
+    "Check rendered video files for timing, audio, caption and export issues. Requires rendered media.",
     "quality_report",
     "export_final_video",
     true
@@ -180,7 +247,7 @@ function createServer() {
 
   registerStageTool(
     "export_final_video",
-    "Encode, join and export the final MP4 video in the requested resolution, aspect ratio and frame rate. Requires a connected rendering and encoding backend.",
+    "Encode and export the final video. A video encoding and storage backend is not yet implemented.",
     "final_video",
     "completed",
     true
