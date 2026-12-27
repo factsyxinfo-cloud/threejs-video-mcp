@@ -141,7 +141,23 @@ server.registerTool(
       browser = await puppeteer.launch(env.BROWSER);
 
       const page = await browser.newPage();
+const browserErrors = [];
 
+page.on("pageerror", error => {
+  browserErrors.push(error.message);
+});
+
+page.on("console", message => {
+  if (message.type() === "error") {
+    browserErrors.push(message.text());
+  }
+});
+
+page.on("requestfailed", request => {
+  browserErrors.push(
+    "Request failed: " + request.url()
+  );
+});
       await page.setViewport({
         width: 1280,
         height: 720,
@@ -211,11 +227,18 @@ server.registerTool(
         waitUntil: "networkidle0",
         timeout: 30000
       });
-
-      await page.waitForFunction(
-        () => window.sceneReady === true,
-        { timeout: 30000 }
-      );
+try {
+  await page.waitForFunction(
+    () => window.sceneReady === true,
+    { timeout: 30000 }
+  );
+} catch (error) {
+  throw new Error(
+    "Three.js scene failed to load. Browser errors: " +
+    JSON.stringify(browserErrors) +
+    ". Original error: " + error.message
+  );
+}
 
       const screenshot = await page.screenshot({
         type: "png",
