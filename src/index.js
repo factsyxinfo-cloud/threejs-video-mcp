@@ -122,7 +122,130 @@ browser = await puppeteer.launch(browserBinding);
       }
     );
   }
+// THREE.JS CLOUD SCENE PREVIEW TOOL
 
+server.registerTool(
+  "render_threejs_preview",
+  {
+    description:
+      "Create and render a real Three.js 3D scene in Cloudflare Browser Run.",
+    inputSchema: {
+      description: z.string().default("A colorful 3D island"),
+      style: z.string().default("Roblox-style 3D")
+    }
+  },
+  async ({ description, style }) => {
+    let browser;
+
+    try {
+      browser = await puppeteer.launch(env.BROWSER);
+
+      const page = await browser.newPage();
+
+      await page.setViewport({
+        width: 1280,
+        height: 720,
+        deviceScaleFactor: 1
+      });
+
+      await page.setContent(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { margin: 0; overflow: hidden; background: #87ceeb; }
+            canvas { display: block; }
+          </style>
+        </head>
+        <body>
+          <script type="module">
+            import * as THREE from
+              "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87ceeb);
+
+            const camera = new THREE.PerspectiveCamera(
+              60, 1280 / 720, 0.1, 1000
+            );
+            camera.position.set(7, 6, 9);
+            camera.lookAt(0, 1, 0);
+
+            const renderer = new THREE.WebGLRenderer({
+              antialias: true
+            });
+            renderer.setSize(1280, 720);
+            document.body.appendChild(renderer.domElement);
+
+            scene.add(new THREE.HemisphereLight(0xffffff, 0x557755, 2));
+
+            const sun = new THREE.DirectionalLight(0xffffff, 3);
+            sun.position.set(5, 10, 7);
+            scene.add(sun);
+
+            const ground = new THREE.Mesh(
+              new THREE.BoxGeometry(12, 0.5, 12),
+              new THREE.MeshStandardMaterial({ color: 0x38a852 })
+            );
+            ground.position.y = -0.25;
+            scene.add(ground);
+
+            const cube = new THREE.Mesh(
+              new THREE.BoxGeometry(2, 2, 2),
+              new THREE.MeshStandardMaterial({ color: 0xff5533 })
+            );
+            cube.position.y = 1;
+            scene.add(cube);
+
+            window.renderFrame = () => {
+              renderer.render(scene, camera);
+              return true;
+            };
+
+            window.renderFrame();
+            window.sceneReady = true;
+          </script>
+        </body>
+        </html>
+      `, {
+        waitUntil: "networkidle0",
+        timeout: 30000
+      });
+
+      await page.waitForFunction(
+        () => window.sceneReady === true,
+        { timeout: 30000 }
+      );
+
+      const screenshot = await page.screenshot({
+        type: "png",
+        encoding: "base64"
+      });
+
+      return response({
+        status: "success",
+        description,
+        style,
+        engine: "Three.js",
+        rendering: "Cloudflare Browser Run",
+        image_format: "PNG",
+        image_base64: screenshot,
+        message: "Three.js 3D scene rendered successfully."
+      });
+
+    } catch (error) {
+      return response({
+        status: "error",
+        message: error.message
+      });
+
+    } finally {
+      if (browser) {
+        await browser.close();
+      }
+    }
+  }
+);
   // EXISTING THREE.JS TOOLS
 
   server.registerTool(
