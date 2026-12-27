@@ -26,7 +26,7 @@ function createServer() {
       description:
         "Launch Cloudflare Browser Run, open a test page, and verify remote Chromium works."
     },
-    async (_, extra) => {
+    async () => {
       let browser;
 
       try {
