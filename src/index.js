@@ -57,6 +57,10 @@ const webglTest = await page.evaluate(() => {
       : "Unavailable"
   };
 });
+        return response({
+  status: "webgl_test",
+  graphics: webglTest
+});
         await page.setContent(`
           <!DOCTYPE html>
           <html>
